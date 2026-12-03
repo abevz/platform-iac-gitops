@@ -25,7 +25,7 @@ spec:
       containers:
         - name: podinfo
           # Tag for people, digest for the cluster: the image cannot change under the tag.
-          image: ghcr.io/stefanprodan/podinfo:6.15.0@sha256:ec73780a8425f59ea49f5bc8cdff0d598805a224fbaa1f86c67a244f250fa9da
+          image: ghcr.io/stefanprodan/podinfo:6.17.0@sha256:4e6ef1224e558caa7feffd577b3cbe76369d8ee43ef42bf800f173d3fef261a1
           command:
             - ./podinfo
             - --port=9898

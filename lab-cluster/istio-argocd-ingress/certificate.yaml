@@ -5,6 +5,10 @@ metadata:
   namespace: istio-system
 spec:
   secretName: k8s-bevz-net-wildcard-tls
+  # Istio Gateway reloads the renewed certificate and key through SDS.
+  privateKey:
+    rotationPolicy: Always
+  revisionHistoryLimit: 1
   issuerRef:
     name: letsencrypt-cloudflare
     kind: ClusterIssuer

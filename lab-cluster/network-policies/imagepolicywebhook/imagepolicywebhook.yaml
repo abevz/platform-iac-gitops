@@ -1,0 +1,22 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: imagepolicywebhook
+  namespace: imagepolicywebhook
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app: imagepolicywebhook
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    # The Service targets this TLS listener. No active admission registration was found.
+    # Confirm the caller and identity before enabling default deny.
+    - fromEntities:
+        - kube-apiserver
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

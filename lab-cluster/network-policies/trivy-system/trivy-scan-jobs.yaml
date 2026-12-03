@@ -1,0 +1,53 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: trivy-scan-jobs
+  namespace: trivy-system
+# Registry hosts come from identified scan targets. Recheck redirects during a scan.
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/managed-by: trivy-operator
+      k8s:vulnerabilityReport.scanner: Trivy
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: trivy-server
+            k8s:app.kubernetes.io/instance: trivy-server
+      toPorts:
+        - ports:
+            - port: "4954"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchPattern: "*-docker.pkg.dev"
+        - matchPattern: "cdn*.quay.io"
+        - matchName: cdn.registry.k8s.io
+        - matchName: ghcr.io
+        - matchName: harbor.example.com
+        - matchName: mirror.gcr.io
+        - matchName: "pkg-containers.githubusercontent.com"
+        - matchPattern: "prod-registry-k8s-io-*.s3.dualstack.*.amazonaws.com"
+        - matchName: public.ecr.aws
+        - matchName: quay.io
+        - matchName: reg.kyverno.io
+        - matchName: registry.k8s.io
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

@@ -1,0 +1,28 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cert-manager-cainjector
+  namespace: cert-manager
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/instance: cert-manager
+      k8s:app.kubernetes.io/component: cainjector
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    # The API proxy reaches metrics with the control-plane node identity.
+    - fromEntities:
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "9402"
+              protocol: TCP
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP

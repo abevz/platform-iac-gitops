@@ -1,0 +1,26 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: prometheus-proxy
+  namespace: monitoring
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app: prometheus-proxy
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+  egress:
+    - toCIDR:
+        - 192.0.2.108/32
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
