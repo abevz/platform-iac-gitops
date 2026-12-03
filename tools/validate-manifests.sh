@@ -28,6 +28,7 @@ local_schemas='./tools/kubeconform-schemas/{{.Group}}/{{.ResourceKind}}_{{.Resou
 # Scan the whole checkout, excluding Git internals and known non-manifest inputs.
 find . -path './.git' -prune -o \
     -type f \( -name '*.yaml' -o -name '*.yml' -o -name '*.json' \) \
+    ! -path './.github/*' \
     ! -path './tools/kubeconform-schemas/apiextensions.k8s.io/customresourcedefinition_v1.json' \
     -exec "$kubeconform" -strict -summary -kubernetes-version 1.37.2 \
         -schema-location "$local_schemas" \
