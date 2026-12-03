@@ -1,7 +1,6 @@
 .github/workflows/validate-manifests.yml
 .gitignore
 PUBLIC-ALLOWLIST.txt
-PUBLIC-ALLOWLIST.txt.tmp
 README.md
 lab-cluster/apps/argocd-config.yaml
 lab-cluster/apps/cilium-l2-rbac.yaml
