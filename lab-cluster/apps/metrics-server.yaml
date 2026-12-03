@@ -10,9 +10,11 @@ spec:
   source:
     repoURL: https://kubernetes-sigs.github.io/metrics-server/
     chart: metrics-server
-    targetRevision: 3.12.2
+    targetRevision: "3.14.0"
     helm:
       values: |
+        image:
+          tag: "v0.9.1@sha256:4dbfba731a021437b4cab5ba2092569edbd898030c27d10c6ec85e03b63789f6"
         args:
           - --kubelet-insecure-tls
   destination:

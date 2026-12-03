@@ -22,7 +22,7 @@ spec:
       runtimeClassName: nvidia
       containers:
         - name: reranker
-          image: harbor.example.com/library/vector-reranker@sha256:9243fc45243ec798d54aa205b066113087dccb3f0b54a1485635625d8c9ada23
+          image: harbor.example.com/library/vector-reranker@sha256:c5a69844913f9ea52942a604164412b3f962ea305f7260d3bb730ab70af064eb
           ports:
             - name: http
               containerPort: 8089

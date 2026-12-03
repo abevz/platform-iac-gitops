@@ -21,7 +21,7 @@ spec:
             targetPort: 9100
     - repoURL: https://prometheus-community.github.io/helm-charts
       chart: kube-state-metrics
-      targetRevision: 5.x
+      targetRevision: 8.7.1
       helm:
         releaseName: kube-state-metrics
         values: |

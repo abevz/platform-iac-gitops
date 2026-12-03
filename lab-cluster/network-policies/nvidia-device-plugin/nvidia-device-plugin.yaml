@@ -1,0 +1,21 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nvidia-device-plugin
+  namespace: nvidia-device-plugin
+# The device plugin uses pod networking. GPU registration uses a node-local socket.
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: nvidia-device-plugin
+      k8s:app.kubernetes.io/instance: nvidia-device-plugin
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP

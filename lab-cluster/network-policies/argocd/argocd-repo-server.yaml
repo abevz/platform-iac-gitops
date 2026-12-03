@@ -1,0 +1,68 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-repo-server
+  namespace: argocd
+# Include chart artifact hosts from the chart indexes and verified redirects.
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: argocd-repo-server
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8084"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: argocd-server
+        - matchLabels:
+            k8s:app.kubernetes.io/name: argocd-application-controller
+        - matchLabels:
+            k8s:app.kubernetes.io/name: argocd-applicationset-controller
+        - matchLabels:
+            k8s:app.kubernetes.io/name: argocd-notifications-controller
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: argocd-redis
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: charts.gitlab.io
+        - matchName: github.com
+        - matchName: gitlab-charts.s3.amazonaws.com
+        - matchName: gitlab.example.com
+        - matchName: kubernetes-sigs.github.io
+        - matchName: kyverno.github.io
+        - matchName: nvidia.github.io
+        - matchName: prometheus-community.github.io
+        - matchName: release-assets.githubusercontent.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

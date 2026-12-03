@@ -1,0 +1,81 @@
+# After a GPU node reboot kubelet can admit vector-reranker before nvidia-device-plugin
+# re-registers nvidia.com/gpu. The pod is rejected (UnexpectedAdmissionError, phase Failed),
+# the Deployment starts a replacement, and the rejected pod is never garbage-collected.
+# This job removes Failed pods in this namespace; Running pods are not touched.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: failed-pod-cleanup
+  namespace: vector
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: failed-pod-cleanup
+  namespace: vector
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list", "delete", "deletecollection"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: failed-pod-cleanup
+  namespace: vector
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: failed-pod-cleanup
+subjects:
+  - kind: ServiceAccount
+    name: failed-pod-cleanup
+    namespace: vector
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: failed-pod-cleanup
+  namespace: vector
+spec:
+  schedule: "*/30 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 3600
+      template:
+        spec:
+          serviceAccountName: failed-pod-cleanup
+          automountServiceAccountToken: true
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: kubectl
+              image: registry.k8s.io/kubectl:v1.37.1@sha256:b7cab618e281b1ee7484e7b706a96e2135fbb6e072c2a573a7dab4e87d7f2385
+              args:
+                - delete
+                - pods
+                - --namespace=vector
+                - --field-selector=status.phase=Failed
+                - --ignore-not-found
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  cpu: 100m
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]

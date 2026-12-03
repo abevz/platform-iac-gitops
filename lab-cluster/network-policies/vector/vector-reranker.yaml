@@ -1,0 +1,38 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vector-reranker
+  namespace: vector
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: vector-reranker
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8089"
+              protocol: TCP
+    # Cluster-mode LB SNAT reached the backend as world. This also covers other
+    # world clients on this port. Preserve the client IP for a LAN-only rule.
+    - fromEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "8089"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP

@@ -1,0 +1,21 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kyverno-reports-controller
+  namespace: kyverno
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/instance: kyverno
+      k8s:app.kubernetes.io/part-of: kyverno
+      k8s:app.kubernetes.io/component: reports-controller
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP

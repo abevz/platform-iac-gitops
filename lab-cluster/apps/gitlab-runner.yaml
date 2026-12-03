@@ -10,9 +10,14 @@ spec:
   source:
     repoURL: https://charts.gitlab.io
     chart: gitlab-runner
-    targetRevision: "0.88.4"
+    targetRevision: "0.94.4"
     helm:
       valuesObject:
+        # Qualified linux/amd64 manager; helper is pinned separately below.
+        image:
+          registry: registry.gitlab.com
+          repository: gitlab-org/gitlab-runner
+          tag: "alpine-v19.5.4@sha256:9aa722e7f6d40f79931ba3c3e957fce3e636a941ebba4d4ea54cf44851b0a83e"
         gitlabUrl: https://gitlab.example.com
         rbac:
           create: true
@@ -28,6 +33,7 @@ spec:
               [runners.kubernetes]
                 namespace = "gitlab-runner"
                 image = "alpine:3.24.2"
+                helper_image = "registry.gitlab.com/gitlab-org/gitlab-runner/gitlab-runner-helper:x86_64-v19.5.4@sha256:ca37de4a5dbefa3d7972d6727d84a53807b73bc03da32562728807c09f85d48c"
                 pull_policy = ["if-not-present", "always"]
                 allowed_pull_policies = ["if-not-present", "always"]
 
