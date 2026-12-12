@@ -1,0 +1,51 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: trivy-orphan-regcred-cleanup
+  namespace: trivy-system
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: trivy-orphan-regcred-cleanup
+  namespace: trivy-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: trivy-orphan-regcred-cleanup
+subjects:
+  - kind: ServiceAccount
+    name: kyverno-cleanup-controller
+    namespace: kyverno
+---
+# Trivy skips a scan if its registry Secret already exists and adds the
+# owner reference only after it creates the Job.
+# https://github.com/aquasecurity/trivy-operator/blob/v0.34.0/pkg/vulnerabilityreport/controller/workload.go#L377-L404
+apiVersion: policies.kyverno.io/v1
+kind: NamespacedDeletingPolicy
+metadata:
+  name: cleanup-trivy-orphan-regcred
+  namespace: trivy-system
+spec:
+  schedule: "*/15 * * * *"
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["secrets"]
+  conditions:
+    - name: scan-regcred
+      expression: >-
+        object.metadata.namespace == "trivy-system" &&
+        object.metadata.name.startsWith("scan-vulnerabilityreport-") &&
+        object.metadata.name.endsWith("-regcred")
+    - name: unowned
+      expression: >-
+        !has(object.metadata.ownerReferences) ||
+        size(object.metadata.ownerReferences) == 0
+    - name: older-than-one-hour
+      expression: time.now() - timestamp(object.metadata.creationTimestamp) > duration("1h")

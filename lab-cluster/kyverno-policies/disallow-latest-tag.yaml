@@ -8,7 +8,7 @@ metadata:
       The :latest tag is mutable and can lead to unexpected changes.
       Require a specific immutable tag on all images.
 spec:
-  validationFailureAction: Audit
+  validationFailureAction: Enforce
   background: true
   rules:
     - name: require-image-tag

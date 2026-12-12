@@ -12,6 +12,13 @@ spec:
     ingress: true
     egress: true
   ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:io.cilium.k8s.policy.serviceaccount: prometheus-agent
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
     - fromEntities:
         - host
       toPorts:
@@ -19,16 +26,6 @@ spec:
             - port: "8080"
               protocol: TCP
             - port: "8081"
-              protocol: TCP
-    # NodePort 30080 appeared as world after translation on cp-1.
-    # Cilium also identifies the control-plane node as remote-node.
-    # Confirm the client identity and narrow this rule before enabling default deny.
-    - fromEntities:
-        - world
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "8080"
               protocol: TCP
   egress:
     - toEntities:

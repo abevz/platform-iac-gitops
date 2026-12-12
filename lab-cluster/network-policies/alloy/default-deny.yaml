@@ -2,7 +2,7 @@ apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: default-deny
-  namespace: imagepolicywebhook
+  namespace: alloy
 spec:
   endpointSelector: {}
   enableDefaultDeny:

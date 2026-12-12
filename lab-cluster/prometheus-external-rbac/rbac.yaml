@@ -12,14 +12,13 @@ rules:
   - apiGroups: [""]
     resources:
       - nodes
-      - nodes/metrics
-      - nodes/proxy
       - pods
-      - pods/proxy
       - endpoints
       - services
-      - services/proxy
     verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [nodes/metrics]
+    verbs: [get]
   - apiGroups: ["networking.k8s.io"]
     resources:
       - ingresses

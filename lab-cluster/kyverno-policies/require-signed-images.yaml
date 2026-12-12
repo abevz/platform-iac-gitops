@@ -28,6 +28,12 @@ spec:
             - count: 1
               entries:
                 - keys:
+                    # Verify the pinned signing key and digest from Harbor without
+                    # reaching public Sigstore services during Pod admission.
+                    rekor:
+                      ignoreTlog: true
+                    ctlog:
+                      ignoreSCT: true
                     publicKeys: |-
                       -----BEGIN PUBLIC KEY-----
                       MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAECYpGlwxroWiS7DyAoKBBYMfCZcbH

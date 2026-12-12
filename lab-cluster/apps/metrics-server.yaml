@@ -15,8 +15,21 @@ spec:
       values: |
         image:
           tag: "v0.9.1@sha256:4dbfba731a021437b4cab5ba2092569edbd898030c27d10c6ec85e03b63789f6"
+        defaultArgs:
+          - --cert-dir=/tmp
+          - --kubelet-preferred-address-types=InternalIP
+          - --kubelet-use-node-status-port
+          - --metric-resolution=15s
         args:
-          - --kubelet-insecure-tls
+          - --kubelet-certificate-authority=/etc/metrics-server/kubelet-ca/ca.crt
+        extraVolumes:
+          - name: kubelet-ca
+            configMap:
+              name: kube-root-ca.crt
+        extraVolumeMounts:
+          - name: kubelet-ca
+            mountPath: /etc/metrics-server/kubelet-ca
+            readOnly: true
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system

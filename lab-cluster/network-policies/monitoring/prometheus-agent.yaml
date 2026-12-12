@@ -1,0 +1,83 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: prometheus-agent
+  namespace: monitoring
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: prometheus-agent
+      k8s:io.cilium.k8s.policy.serviceaccount: prometheus-agent
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - {port: "9090", protocol: TCP}
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+    - toCIDR: [192.0.2.108/32]
+      toPorts:
+        - ports:
+            - {port: "9443", protocol: TCP}
+    - toEntities: [host, remote-node]
+      toPorts:
+        - ports:
+            - {port: "9962", protocol: TCP}
+            - {port: "9963", protocol: TCP}
+            - {port: "9964", protocol: TCP}
+            - {port: "9965", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cert-manager
+            k8s:app.kubernetes.io/instance: cert-manager
+          matchExpressions:
+            - key: k8s:app.kubernetes.io/component
+              operator: In
+              values: [controller, cainjector, webhook]
+      toPorts:
+        - ports:
+            - {port: "9402", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            k8s:app: istiod
+            k8s:istio.io/rev: 1-32-0
+      toPorts:
+        - ports:
+            - {port: "15014", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            k8s:app: istio-ingressgateway-1-32-0
+            k8s:istio: ingressgateway
+      toPorts:
+        - ports:
+            - {port: "15020", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "9153", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kubelet-csr-approver
+            k8s:app.kubernetes.io/name: kubelet-csr-approver
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: trivy-system
+            k8s:app.kubernetes.io/name: trivy-operator
+            k8s:app.kubernetes.io/instance: trivy-operator
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: trivy-system
+            k8s:app: trivy-report-metrics
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: kube-state-metrics
+            k8s:app.kubernetes.io/instance: kube-state-metrics
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
