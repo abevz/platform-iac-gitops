@@ -1,0 +1,35 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alloy
+  namespace: alloy
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: alloy
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toCIDR:
+        - 192.0.2.108/32
+      toPorts:
+        - ports:
+            - port: "3100"
+              protocol: TCP

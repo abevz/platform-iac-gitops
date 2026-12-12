@@ -54,12 +54,14 @@ spec:
               - matchPattern: "*"
     - toFQDNs:
         - matchName: charts.gitlab.io
+        - matchName: grafana.github.io
         - matchName: github.com
         - matchName: gitlab-charts.s3.amazonaws.com
         - matchName: gitlab.example.com
         - matchName: kubernetes-sigs.github.io
         - matchName: kyverno.github.io
         - matchName: nvidia.github.io
+        - matchName: postfinance.github.io
         - matchName: prometheus-community.github.io
         - matchName: release-assets.githubusercontent.com
       toPorts:

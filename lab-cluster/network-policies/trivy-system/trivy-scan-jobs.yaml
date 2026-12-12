@@ -3,7 +3,6 @@ kind: CiliumNetworkPolicy
 metadata:
   name: trivy-scan-jobs
   namespace: trivy-system
-# Registry hosts come from identified scan targets. Recheck redirects during a scan.
 spec:
   endpointSelector:
     matchLabels:
@@ -35,18 +34,21 @@ spec:
             dns:
               - matchPattern: "*"
     - toFQDNs:
-        - matchPattern: "*-docker.pkg.dev"
-        - matchPattern: "cdn*.quay.io"
-        - matchName: cdn.registry.k8s.io
-        - matchName: ghcr.io
         - matchName: harbor.example.com
-        - matchName: mirror.gcr.io
-        - matchName: "pkg-containers.githubusercontent.com"
-        - matchPattern: "prod-registry-k8s-io-*.s3.dualstack.*.amazonaws.com"
-        - matchName: public.ecr.aws
-        - matchName: quay.io
-        - matchName: reg.kyverno.io
-        - matchName: registry.k8s.io
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    # Scan jobs fetch layers from public registries and rotating CDNs.
+    # Cluster pods, RFC1918 and link-local addresses remain outside this rule.
+    # CoreDNS, Harbor and Trivy Server use the explicit rules above.
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 169.254.0.0/16
       toPorts:
         - ports:
             - port: "443"

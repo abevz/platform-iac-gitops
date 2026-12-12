@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kubelet-csr-approver
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform-lab
+  source:
+    repoURL: https://postfinance.github.io/kubelet-csr-approver
+    chart: kubelet-csr-approver
+    targetRevision: "1.2.16"
+    helm:
+      skipTests: true
+      values: |
+        image:
+          tag: "v1.2.16@sha256:3a09df2f9e1e628863fccbe5479e63b11bbc1f411c82134ee975778e1a25b5e6"
+        replicas: 1
+        providerRegex: '^lab-cluster-(cp|wn|gpu)-[0-9]+$'
+        providerIpPrefixes:
+          - 192.0.2.200/32
+          - 192.0.2.201/32
+          - 192.0.2.202/32
+          - 192.0.2.203/32
+        bypassDnsResolution: false
+        allowedDnsNames: 1
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kubelet-csr-approver
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+        pod-security.kubernetes.io/enforce-version: v1.37
+        pod-security.kubernetes.io/warn: restricted
+        pod-security.kubernetes.io/warn-version: v1.37
+        pod-security.kubernetes.io/audit: restricted
+        pod-security.kubernetes.io/audit-version: v1.37
+    syncOptions:
+      - CreateNamespace=true

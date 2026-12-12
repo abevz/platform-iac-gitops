@@ -1,0 +1,296 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: alloy
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform-lab
+  source:
+    repoURL: https://grafana.github.io/helm-charts
+    chart: alloy
+    targetRevision: "1.16.0"
+    helm:
+      skipTests: true
+      values: |
+        image:
+          # grafana/alloy v1.22.0
+          digest: sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
+
+        crds:
+          create: false
+        configReloader:
+          enabled: false
+        service:
+          enabled: false
+        rbac:
+          rules:
+            - apiGroups: [""]
+              resources: ["pods"]
+              verbs: ["get"]
+          # The chart appends both lists to the same ClusterRole.
+          clusterRules:
+            - apiGroups: [""]
+              resources: ["pods"]
+              verbs: ["list", "watch"]
+
+        controller:
+          type: daemonset
+          tolerations:
+            - operator: Exists
+          volumes:
+            extra:
+              - name: alloy-positions
+                hostPath:
+                  path: /var/lib/alloy
+                  type: DirectoryOrCreate
+
+        alloy:
+          enableReporting: false
+          storagePath: /var/lib/alloy
+          mounts:
+            varlog: true
+            extra:
+              - name: alloy-positions
+                mountPath: /var/lib/alloy
+          securityContext:
+            # Kubelet CRI files are owned by root and are not world-readable.
+            runAsUser: 0
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+          configMap:
+            content: |
+              discovery.kubernetes "pods" {
+                role = "pod"
+
+                selectors {
+                  role  = "pod"
+                  field = "spec.nodeName=" + sys.env("HOSTNAME")
+                }
+              }
+
+              discovery.relabel "pod_logs" {
+                targets = discovery.kubernetes.pods.targets
+
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+                  separator     = "/"
+                  target_label  = "__path__"
+                  replacement   = "/var/log/pods/*$1/*.log"
+                }
+
+                rule {
+                  source_labels = ["__meta_kubernetes_namespace"]
+                  target_label  = "namespace"
+                }
+
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_container_name"]
+                  target_label  = "container"
+                }
+
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_node_name"]
+                  target_label  = "node"
+                }
+
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_name"]
+                  target_label  = "pod"
+                }
+
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_uid"]
+                  target_label  = "pod_uid"
+                }
+
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_label_app"]
+                  regex         = "(.+)"
+                  target_label  = "app"
+                }
+
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+                  regex         = "(.+)"
+                  target_label  = "app"
+                }
+
+                rule {
+                  action = "labelkeep"
+                  regex  = "__path__|app|container|namespace|node|pod|pod_uid"
+                }
+              }
+
+              loki.source.file "pod_logs" {
+                // Start untracked files at the end so old logs from pods sharing a stream
+                // do not arrive outside Loki's out-of-order window.
+                targets       = discovery.relabel.pod_logs.output
+                forward_to    = [loki.process.pod_logs.receiver]
+                tail_from_end = true
+
+                file_match {
+                  enabled = true
+                }
+              }
+
+              loki.process "pod_logs" {
+                forward_to = [loki.write.remote.receiver]
+
+                stage.cri { }
+
+                stage.structured_metadata {
+                  values = {
+                    pod     = "",
+                    pod_uid = "",
+                  }
+                }
+
+                stage.static_labels {
+                  values = {
+                    cluster = "lab-cluster",
+                    job     = "k8s-pods",
+                  }
+                }
+
+                stage.match {
+                  selector = "{namespace=\"falco\",container=\"falco\"}"
+
+                  stage.json {
+                    expressions = {
+                      priority      = "priority",
+                      rule          = "rule",
+                      output_fields = "to_string(output_fields)",
+                    }
+                  }
+
+                  stage.labels {
+                    values = {priority = ""}
+                  }
+
+                  stage.static_labels {
+                    values = {source = "falco"}
+                  }
+
+                  stage.structured_metadata {
+                    values = {
+                      rule          = "",
+                      output_fields = "",
+                    }
+                  }
+                }
+
+                stage.label_keep {
+                  values = ["app", "cluster", "container", "job", "namespace", "node", "priority", "source"]
+                }
+              }
+
+              discovery.relabel "apiserver_audit" {
+                targets = [{
+                  __path__   = "/var/log/kubernetes/audit/audit.log",
+                  __tmp_node = sys.env("HOSTNAME"),
+                }]
+
+                rule {
+                  source_labels = ["__tmp_node"]
+                  regex         = "lab-cluster-cp-1"
+                  action        = "keep"
+                }
+              }
+
+              loki.source.file "apiserver_audit" {
+                // Follow the active file through rotation. Discovering archived files
+                // would replay records already sent to Loki.
+                targets       = discovery.relabel.apiserver_audit.output
+                forward_to    = [loki.process.apiserver_audit.receiver]
+                tail_from_end = true
+              }
+
+              loki.process "apiserver_audit" {
+                forward_to = [loki.write.remote.receiver]
+
+                stage.json {
+                  expressions = {
+                    level       = "level",
+                    audit_time  = "stageTimestamp",
+                    verb        = "verb",
+                    user        = "user.username",
+                    resource    = "objectRef.resource",
+                    subresource = "objectRef.subresource",
+                    namespace   = "objectRef.namespace",
+                    api_group   = "objectRef.apiGroup",
+                    object_ref  = "to_string(objectRef)",
+                  }
+                }
+
+                stage.timestamp {
+                  source            = "audit_time"
+                  format            = "RFC3339Nano"
+                  action_on_failure = "skip"
+                }
+
+                stage.static_labels {
+                  values = {
+                    cluster = "lab-cluster",
+                    job     = "k8s-audit",
+                  }
+                }
+
+                stage.labels {
+                  values = {level = ""}
+                }
+
+                stage.structured_metadata {
+                  values = {
+                    verb        = "",
+                    user        = "",
+                    resource    = "",
+                    subresource = "",
+                    namespace   = "",
+                    api_group   = "",
+                    object_ref  = "",
+                  }
+                }
+
+                stage.label_keep {
+                  values = ["cluster", "job", "level"]
+                }
+              }
+
+              loki.write "remote" {
+                endpoint {
+                  url = "http://192.0.2.108:3100/loki/api/v1/push"
+                }
+              }
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: alloy
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: privileged
+        pod-security.kubernetes.io/enforce-version: v1.37
+        pod-security.kubernetes.io/warn: privileged
+        pod-security.kubernetes.io/warn-version: v1.37
+        pod-security.kubernetes.io/audit: privileged
+        pod-security.kubernetes.io/audit-version: v1.37
+      annotations:
+        platform-iac.example.com/psa-reason: "Alloy tails node CRI logs and stores positions using hostPath volumes."
+    syncOptions:
+      - CreateNamespace=true

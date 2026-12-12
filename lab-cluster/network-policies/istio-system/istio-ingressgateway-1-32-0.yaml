@@ -12,6 +12,13 @@ spec:
     ingress: true
     egress: true
   ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:io.cilium.k8s.policy.serviceaccount: prometheus-agent
+      toPorts:
+        - ports:
+            - {port: "15020", protocol: TCP}
     - fromEntities:
         - host
       toPorts:

@@ -22,3 +22,11 @@ spec:
         - ports:
             - port: "6379"
               protocol: TCP
+  egress:
+    # secret-init checks or creates the Redis Secret on startup.
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP

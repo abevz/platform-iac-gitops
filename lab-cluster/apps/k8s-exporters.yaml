@@ -25,9 +25,10 @@ spec:
       helm:
         releaseName: kube-state-metrics
         values: |
+          collectorsExclude:
+            - secrets
           service:
-            type: NodePort
-            nodePort: 30080
+            type: ClusterIP
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
@@ -35,5 +36,16 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    # This application alone manages PSA metadata for the shared monitoring namespace.
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: privileged
+        pod-security.kubernetes.io/enforce-version: v1.37
+        pod-security.kubernetes.io/warn: privileged
+        pod-security.kubernetes.io/warn-version: v1.37
+        pod-security.kubernetes.io/audit: privileged
+        pod-security.kubernetes.io/audit-version: v1.37
+      annotations:
+        platform-iac.example.com/psa-reason: "Node exporter uses hostNetwork, hostPID, host ports and host filesystem mounts."
     syncOptions:
       - CreateNamespace=true
