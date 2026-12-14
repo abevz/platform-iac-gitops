@@ -4,9 +4,9 @@ Argo CD Application and Kubernetes manifest examples for a lab platform.
 
 ## Public example scope
 
-This repository is an allowlisted public snapshot. `PUBLIC-ALLOWLIST.txt` enumerates every published path. Runtime inventories, encrypted secrets, credentials, private keys, certificates, state, saved plans, internal operations reports and personal contact data are excluded.
+The examples use placeholder domains and RFC 5737 addresses and include no secrets or infrastructure state.
 
-Domains under example.com/example.internal and addresses in 192.0.2.0/24 and 198.51.100.0/24 are documentation values. Host and cluster names are generic. The [Trivy scan policy](lab-cluster/network-policies/trivy-system/trivy-scan-jobs.yaml) retains the standard private and link-local CIDR exclusions for outbound HTTPS. Supply your own reviewed inventory, credentials, keys, backend and networking before deployment. Secret references name required runtime inputs.
+Host and cluster names are generic. The [Trivy scan policy](lab-cluster/network-policies/trivy-system/trivy-scan-jobs.yaml) retains the standard private and link-local CIDR exclusions for outbound HTTPS. Supply your own reviewed inventory, credentials, keys, backend and networking before deployment. Secret references name required runtime inputs.
 
 Dependency versions retain the reviewed source baseline and selected patch/minor updates. Major migrations are excluded. No deployment or cloud mutation was performed when validating this snapshot.
 
